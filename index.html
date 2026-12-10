@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead Bank — Online Banking</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --navy:#0b1f3a; --navy2:#143a6b; --ink:#0f172a; --muted:#64748b;
+    --line:#e2e8f0; --accent:#0b5fff; --bg:#f6f8fb; --warn:#b45309; --warnbg:#fffbeb;
+  }
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .shell{max-width:900px;margin:0 auto;padding:22px}
+  .view{display:none}
+  .view.active{display:block}
+
+  /* ---------- Login ---------- */
+  #view-login{min-height:100vh;display:none;align-items:center;justify-content:center}
+  #view-login.active{display:flex}
+  .login-card{width:100%;max-width:400px;background:#fff;border:1px solid var(--line);
+    border-radius:18px;padding:30px;box-shadow:0 18px 45px rgba(15,23,42,.07)}
+  .brand{display:flex;align-items:center;gap:11px;margin-bottom:26px}
+  .mark{width:40px;height:40px;border-radius:11px;background:var(--navy);color:#fff;
+    display:grid;place-items:center;font-weight:700;font-size:15px;letter-spacing:.5px}
+  .brand strong{display:block;font-size:15px;letter-spacing:-.2px}
+  .brand span{display:block;font-size:12px;color:var(--muted)}
+  h1{font-size:21px;margin:0 0 6px;letter-spacing:-.4px}
+  .sub{font-size:13.5px;color:var(--muted);margin:0 0 22px;line-height:1.5}
+
+  .field{margin-bottom:14px}
+  label{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;color:#334155}
+  input,select{
+    width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+    font-size:14.5px;font-family:inherit;background:#fff;color:var(--ink);outline:none
+  }
+  input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,95,255,.12)}
+  .row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    padding:12px 16px;border-radius:10px;border:1px solid transparent;font-size:14.5px;
+    font-weight:600;font-family:inherit;cursor:pointer;text-decoration:none}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#0a51da}
+  .btn-ghost{background:#fff;color:var(--ink);border-color:var(--line)}
+  .btn-ghost:hover{background:#f8fafc}
+
+  .error{display:none;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;
+    font-size:13px;padding:9px 12px;border-radius:9px;margin-bottom:14px}
+  .error.show{display:block}
+  .hint{margin-top:16px;font-size:12px;color:var(--muted);text-align:center;line-height:1.6}
+
+  /* ---------- Dashboard ---------- */
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;gap:14px}
+  .topbar .mark{width:34px;height:34px;border-radius:9px;font-size:13px}
+  .who{font-size:13px;color:var(--muted)}
+  .who strong{display:block;color:var(--ink);font-size:14px}
+  .link{font-size:13px;color:white;background:rgb(55, 55, 169);border:10px;border-radius:15px;cursor:pointer;
+    font-family:inherit;font-weight:600;padding:15px}
+  .signout{font-size:13px;color:var(--accent);background:none;border:10px;cursor:pointer;
+    font-family:inherit;font-weight:600;padding:0}
+
+  .balance{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;
+    border-radius:16px;padding:22px;margin-bottom:14px}
+  .balance .lbl{font-size:11.5px;letter-spacing:.9px;text-transform:uppercase;opacity:.65}
+  .balance .amt{font-size:34px;font-weight:700;letter-spacing:-1px;margin:6px 0 14px}
+  .balance .meta{display:flex;justify-content:space-between;font-size:12.5px;opacity:.75}
+  .balance .meta span{font-variant-numeric:tabular-nums}
+
+  .acct-strip{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+  .mini{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+  .mini .t{font-size:12px;color:var(--muted);margin-bottom:4px}
+  .mini .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;
+    padding:15px 18px;border-bottom:1px solid var(--line)}
+  .panel-head h2{font-size:14.5px;margin:0}
+  .txn{display:flex;align-items:center;gap:12px;padding:13px 18px;border-bottom:1px solid #f1f5f9}
+  .txn:last-child{border-bottom:none}
+  .ico{width:34px;height:34px;border-radius:9px;background:#f1f5f9;display:grid;place-items:center;
+    font-size:13px;font-weight:700;color:#475569;flex:none}
+  .txn .n{flex:1;min-width:0}
+  .txn .n b{display:block;font-size:13.5px;font-weight:600;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .txn .n small{font-size:11.5px;color:var(--muted)}
+  .txn .val{font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
+  .in{color:#047857}
+  .pill{font-size:10.5px;background:#fef3c7;color:#92400e;padding:2px 7px;border-radius:20px;
+    font-weight:700;margin-left:6px;vertical-align:1px}
+
+  /* ---------- Transfer / Support overlay ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;
+    align-items:center;justify-content:center;padding:16px;z-index:50}
+  .overlay.show{display:flex}
+  .modal{background:#fff;width:100%;max-width:480px;border-radius:16px;padding:26px;
+    max-height:92vh;overflow:auto}
+  .modal h2{font-size:18px;margin:0 0 4px;letter-spacing:-.3px}
+  .modal p{font-size:13.5px;color:#475569;line-height:1.6;margin:0 0 14px}
+
+  .warnbox{display:flex;gap:12px;background:var(--warnbg);border:1px solid #fde68a;
+    border-radius:12px;padding:14px;margin-bottom:16px}
+  .warnbox .wi{width:26px;height:26px;border-radius:50%;background:#f59e0b;color:#fff;
+    display:grid;place-items:center;font-weight:700;flex:none;font-size:14px}
+  .warnbox b{display:block;font-size:13.5px;color:#92400e;margin-bottom:3px}
+  .warnbox span{font-size:12.5px;color:#a16207;line-height:1.55}
+
+  .refbox{background:#f8fafc;border:1px dashed #cbd5e1;border-radius:11px;padding:12px 14px;
+    margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .refbox .k{font-size:11px;color:var(--muted);letter-spacing:.6px;text-transform:uppercase}
+  .refbox .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .copy{font-size:11.5px;font-weight:700;color:var(--accent);background:none;border:none;
+    cursor:pointer;font-family:inherit}
+
+  .steps{list-style:none;padding:0;margin:0 0 18px;counter-reset:s}
+  .steps li{counter-increment:s;position:relative;padding-left:30px;font-size:13px;
+    color:#475569;line-height:1.55;margin-bottom:9px}
+  .steps li::before{content:counter(s);position:absolute;left:0;top:0;width:20px;height:20px;
+    border-radius:50%;background:#e2e8f0;color:#334155;font-size:11px;font-weight:700;
+    display:grid;place-items:center}
+
+  .contact{display:grid;gap:9px;margin-bottom:16px}
+  .contact a{display:flex;align-items:center;gap:11px;padding:12px 14px;border-radius:11px;
+    border:1px solid var(--line);text-decoration:none;color:var(--ink);background:#fff}
+  .contact a:hover{background:#f8fafc}
+  .contact .ci{width:30px;height:30px;border-radius:8px;background:#eff6ff;color:var(--accent);
+    display:grid;place-items:center;font-size:13px;flex:none}
+  .contact .cl{font-size:11px;color:var(--muted)}
+  .contact .cv{font-size:13.5px;font-weight:700}
+  .hours{font-size:12px;color:var(--muted);text-align:center;margin-bottom:16px}
+
+  footer{text-align:center;font-size:11.5px;color:#94a3b8;padding:26px 0 10px}
+
+  @media (max-width:560px){
+    .shell{padding:14px}
+    .acct-strip{grid-template-columns:1fr}
+    .row-2{grid-template-columns:1fr}
+    .balance .amt{font-size:29px}
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <!-- ================= LOGIN ================= -->
+  <section id="view-login" class="view active">
+    <div class="login-card">
+      <div class="brand">
+        <span class="mark" data-brand-mark>LB</span>
+        <div>
+          <strong data-brand-name>Lead Bank</strong>
+          <span data-brand-tag>Personal Banking</span>
+        </div>
+      </div>
+
+      <h1>Sign in to Online Banking</h1>
+      <p class="sub">Enter your online banking details to view your accounts.</p>
+
+      <div id="loginError" class="error">The details you entered don't match our records. Please try again.</div>
+
+      <form id="loginForm" autocomplete="off">
+        <div class="field">
+          <label for="user">Username</label>
+          <input id="user" type="text" placeholder="Your username" required>
+        </div>
+        <div class="field">
+          <label for="pass">Password</label>
+          <input id="pass" type="password" placeholder="Your password" required>
+        </div>
+        <button class="btn btn-primary" type="submit">Sign in securely</button>
+      </form>
+
+      <p class="hint">Demo access: <b>e.dada</b> / <b>Welcome2024!</b></p>
+    </div>
+  </section>
+
+  <!-- ================= DASHBOARD ================= -->
+  <section id="view-dashboard" class="view">
+    <div class="topbar">
+      <div style="display:flex;align-items:center;gap:11px">
+        <span class="mark" data-brand-mark>NB</span>
+        <div class="who">
+          <strong data-customer-name>—</strong>
+          Last sign-in: today, 09:14
+        </div>
+      </div>
+      <button  class="signout" id="logoutBtn">Sign out</button>
+    </div>
+
+    <div class="balance">
+      <div class="lbl">Available balance</div>
+      <div class="amt" id="mainBalance">$0.00</div>
+      <div class="meta">
+        <span id="mainAccount">—</span>
+        <span>Updated just now</span>
+      </div>
+    </div>
+
+    <div class="acct-strip">
+      <div class="mini">
+        <div class="t">Corporate account</div>
+        <div class="v" id="acct1">—</div>
+      </div>
+      <div class="mini">
+        <div class="t">Savings account</div>
+        <div class="v" id="acct2">—</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Recent transactions</h2>
+        <button class="link" id="openTransfer">Make a transfer</button>
+      </div>
+      <div id="txnList"></div>
+    </div>
+
+    <footer>Secured with 256-bit TLS encryption · <span data-brand-name>Northbridge Bank</span></footer>
+  </section>
+</div>
+
+<!-- ================= TRANSFER MODAL ================= -->
+<div class="overlay" id="transferOverlay">
+  <div class="modal">
+    <h2>Make a transfer</h2>
+    <p>Payments are usually processed within minutes.</p>
+    <form id="transferForm" autocomplete="off">
+      <div class="field">
+        <label for="fromAcct">From</label>
+        <select id="fromAcct"></select>
+      </div>
+      <div class="field">
+        <label for="toName">Recipient name</label>
+        <input id="toName" type="text" placeholder="e.g. Sarah Bennett" required>
+      </div>
+      <div class="field">
+        <label for="toAcct">Recipient account number</label>
+        <input id="toAcct" type="text" inputmode="numeric" placeholder="Enter Recipient's Account Number" required>
+      </div>
+      <div class="field">
+        <label for="swiftcode">Recipient SWIFT code</label>
+        <input id="swiftcode" type="text" inputmode="numeric" placeholder="Enter Recipient's Swift code" required>
+      </div>
+          <div class="field">
+        <label for="bankname">Recipient Bank</label>
+        <input id="bankname" type="text" placeholder="Enter Recipient's Bank" required>
+      </div>
+      <div class="row-2">
+        <div class="field">
+          <label for="amount">Amount</label>
+          <input id="amount" type="number" step="0.01" min="1" placeholder="0.00" required>
+        </div>
+        <div class="field">
+          <label for="ref">Reference</label>
+          <input id="ref" type="text" placeholder="Optional">
+        </div>
+      </div>
+      <div style="display:grid;gap:9px;margin-top:6px">
+        <button class="btn btn-primary" type="submit">Continue</button>
+        <button class="btn btn-ghost" type="button" id="closeTransfer">Cancel</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ================= SUPPORT MODAL ================= -->
+<div class="overlay" id="supportOverlay">
+  <div class="modal">
+    <h2>Transfer held for verification</h2>
+    <p>Your payment has been authorised but could not be released automatically.</p>
+
+    <div class="warnbox">
+      <div class="wi">!</div>
+      <div>
+        <b>Security check could not complete</b>
+        <span id="supportReason">—</span>
+      </div>
+    </div>
+
+    <div class="refbox">
+      <div>
+        <div class="k">Reference</div>
+        <div class="v" id="supportRef">—</div>
+      </div>
+      <button class="copy" id="copyRef">Copy</button>
+    </div>
+
+    <p>Please contact our payments team and quote the reference above. Once identity is confirmed, the transfer is released and appears in your statement.</p>
+
+    <ol class="steps">
+      <li>Contact the payments team using the details below.</li>
+      <li>Quote your reference number and confirm the amount.</li>
+      <li>The agent releases the payment — usually within minutes.</li>
+    </ol>
+
+    <div class="contact">
+      <a id="callLink" href="#">
+        <span class="ci">☎</span>
+        <span><span class="cl">Call us</span><span class="cv" id="supportPhone">—</span></span>
+      </a>
+      <a id="mailLink" href="#">
+        <span class="ci">✉</span>
+        <span><span class="cl">Email us</span><span class="cv" id="supportEmail">—</span></span>
+      </a>
+    </div>
+
+    <div class="hours" id="supportHours">—</div>
+
+    <button class="btn btn-ghost" id="backToDash">Back to dashboard</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   ▼▼▼  EDIT EVERYTHING HERE — support contact + demo data  ▼▼▼
+   ============================================================ */
+const CONFIG = {
+
+  bank: {
+    name: "Lead Bank",
+    tagline: "Personal Banking",
+    initials: "NB"
+  },
+
+  /* The login details visitors must use */
+  login: {
+    username: "e.dada",
+    password: "Welcome2024!"
+  },
+
+  customer: {
+    name: "Eric Dada",
+    reference: "CIF-4471902"
+  },
+
+  accounts: [
+    { label: "Corporate account",  number: "•••• 4417", balance: 55483.62 },
+    { label: "Savings account",   number: "•••• 9902", balance: 41900.00 }
+  ],
+
+  transactions: [
+    { name: "SWIFT Verification",    date: "Yesterday · 18:42", amount: -2500.14 },
+    { name: "Loan — Halden Ltd", date: "Yesterday · 07:02", amount: 55000.00 },
+    
+  ],
+
+  /* ---------- THE SUPPORT DETAILS SHOWN TO THE VISITOR ---------- */
+  support: {
+    phone: "+2347046426828",
+    email: "payments@northbridge-bank.com.ng",
+    hours: "Payments team available 24 hours a day, 7 days a week"
+  },
+
+  /* Wording of the reason. {amount} and {account} are filled in automatically. */
+  reasons: [
+    "This account's SWIFT  has not yet been verified for outbound payments, so first-time transfers must be released manually by our payments team as part of Strong Customer Authentication.",
+    "Our customer protection system flagged this payment for a routine review. It requires a short manual confirmation from the payments team before it can be released."
+  ]
+};
+/* ============================================================
+   ▲▲▲  END OF EDITABLE SECTION  ▲▲▲
+   ============================================================ */
+
+const $  = s => document.querySelector(s);
+const money = n => n.toLocaleString("en-US", { style: "currency", currency: "USD" });
+const randomRef = () => "SEC-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+
+/* ---- boot: paint config into the page ---- */
+document.querySelectorAll("[data-brand-name]").forEach(el => el.textContent = CONFIG.bank.name);
+document.querySelectorAll("[data-brand-tag]").forEach(el => el.textContent = CONFIG.bank.tagline);
+document.querySelectorAll("[data-brand-mark]").forEach(el => el.textContent = CONFIG.bank.initials);
+document.querySelectorAll("[data-customer-name]").forEach(el => el.textContent = CONFIG.customer.name);
+
+$("#mainAccount").textContent   = CONFIG.accounts[0].label + " " + CONFIG.accounts[0].number;
+$("#mainBalance").textContent   = money(CONFIG.accounts[0].balance);
+$("#acct1").textContent         = money(CONFIG.accounts[0].balance);
+$("#acct2").textContent         = money(CONFIG.accounts[1].balance);
+
+CONFIG.accounts.forEach((a, i) => {
+  const o = document.createElement("option");
+  o.value = i;
+  o.textContent = a.label + " " + a.number + " — " + money(a.balance);
+  $("#fromAcct").appendChild(o);
+});
+
+CONFIG.transactions.forEach(t => {
+  const row = document.createElement("div");
+  row.className = "txn";
+  row.innerHTML =
+    '<div class="ico">' + t.name.charAt(0).toUpperCase() + '</div>' +
+    '<div class="n"><b>' + t.name + (t.pending ? '<span class="pill">PENDING</span>' : '') +
+    '</b><small>' + t.date + '</small></div>' +
+    '<div class="val ' + (t.amount > 0 ? 'in' : '') + '">' +
+      (t.amount > 0 ? '+' : '−') + money(Math.abs(t.amount)) + '</div>';
+  $("#txnList").appendChild(row);
+});
+
+/* ---- views ---- */
+const show = id => {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  $(id).classList.add("active");
+};
+
+/* ---- login ---- */
+$("#loginForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const ok = $("#user").value.trim() === CONFIG.login.username &&
+             $("#pass").value === CONFIG.login.password;
+  if (!ok) { $("#loginError").classList.add("show"); return; }
+  $("#loginError").classList.remove("show");
+  show("#view-dashboard");
+});
+
+$("#logoutBtn").addEventListener("click", () => {
+  $("#user").value = ""; $("#pass").value = "";
+  show("#view-login");
+});
+
+/* ---- transfer ---- */
+$("#openTransfer").addEventListener("click", () => $("#transferOverlay").classList.add("show"));
+$("#closeTransfer").addEventListener("click", () => $("#transferOverlay").classList.remove("show"));
+
+$("#transferForm").addEventListener("submit", e => {
+  e.preventDefault();
+
+  const idx     = Number($("#fromAcct").value);
+  const account = CONFIG.accounts[idx];
+  const amount  = Number($("#amount").value);
+
+  const reason = CONFIG.reasons[Math.floor(Math.random() * CONFIG.reasons.length)]
+    .replace("{amount}", money(amount))
+    .replace("{account}", account.label + " " + account.number);
+
+  $("#supportReason").textContent = reason;
+  $("#supportRef").textContent    = randomRef();
+
+  $("#supportPhone").textContent  = CONFIG.support.phone;
+  $("#supportEmail").textContent  = CONFIG.support.email;
+  $("#supportHours").textContent  = CONFIG.support.hours;
+
+  $("#callLink").href = "tel:" + CONFIG.support.phone.replace(/[^+\d]/g, "");
+  $("#mailLink").href = "mailto:" + CONFIG.support.email +
+    "?subject=" + encodeURIComponent("Held transfer — " + $("#supportRef").textContent) +
+    "&body=" + encodeURIComponent(
+      "Hello,\n\nMy transfer of " + money(amount) + " from my " + account.label +
+      " is showing as held.\n\nReference: " + $("#supportRef").textContent +
+      "\nCustomer reference: " + CONFIG.customer.reference + "\n\nPlease advise.\n"
+    );
+
+  $("#transferOverlay").classList.remove("show");
+  $("#supportOverlay").classList.add("show");
+});
+
+/* ---- support modal actions ---- */
+$("#copyRef").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("#supportRef").textContent);
+    $("#copyRef").textContent = "Copied";
+    setTimeout(() => $("#copyRef").textContent = "Copy", 1600);
+  } catch {
+    $("#copyRef").textContent = "Copy failed";
+  }
+});
+
+$("#backToDash").addEventListener("click", () => {
+  $("#supportOverlay").classList.remove("show");
+  $("#transferForm").reset();
+});
+</script>
+</body>
+</html>
